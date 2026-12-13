@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設計元素：點、線、面 - 積木人仔設計工坊</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Fredoka 圓潤積木感字體) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 html2canvas 與 jsPDF 供匯出高品質 PDF 作業 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        lego: ['"Fredoka"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        legoRed: '#D9232E',
+                        legoYellow: '#F7D117',
+                        legoBlue: '#0055BF',
+                        legoGreen: '#00852B',
+                        legoOrange: '#FE8A18',
+                        legoDark: '#1E1E1E',
+                        legoGray: '#F2F3F2'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 基礎設定與積木底板紋理 */
+        body {
+            background-color: #F4F5F7;
+            background-image: radial-gradient(#D1D5DB 2.5px, transparent 2.5px);
+            background-size: 24px 24px;
+            color: #1E1E1E;
+        }
+
+        /* 積木立體卡片效果 */
+        .lego-brick-card {
+            border: 3px solid #1E1E1E;
+            box-shadow: 0 6px 0 #1E1E1E;
+            border-radius: 12px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        /* 積木頂部凸點 (Studs) 裝飾條 */
+        .lego-studs-bar {
+            height: 14px;
+            background-image: repeating-linear-gradient(
+                to right,
+                transparent 0px,
+                transparent 12px,
+                rgba(0,0,0,0.18) 12px,
+                rgba(0,0,0,0.18) 36px,
+                transparent 36px,
+                transparent 48px
+            );
+            border-bottom: 2px solid rgba(0,0,0,0.15);
+        }
+
+        /* 積木立體按鈕 */
+        .lego-btn {
+            border: 3px solid #1E1E1E;
+            box-shadow: 0 4px 0 #1E1E1E;
+            border-radius: 10px;
+            font-weight: 700;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        .lego-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #1E1E1E;
+        }
+        .lego-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1E1E1E;
+        }
+
+        /* 積木凸點圓形圖示 */
+        .stud-circle {
+            box-shadow: inset -2px -2px 4px rgba(0,0,0,0.3), inset 2px 2px 4px rgba(255,255,255,0.6), 0 3px 0 #1E1E1E;
+            border: 2px solid #1E1E1E;
+        }
+
+        /* 互動畫布樣式 */
+        canvas.interactive-canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* 列印專用樣式：確保列印工作紙時只印出人仔線稿 */
+        @media print {
+            body {
+                background: white !important;
+                background-image: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only-area {
+                display: block !important;
+                box-shadow: none !important;
+                border: 2px solid #000 !important;
+                margin: 0 !important;
+                padding: 20px !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+    <!-- 頂部 LEGO 風格緊湊導覽列 (專為手機與 iPad 節省垂直空間設計) -->
+    <header class="bg-legoRed text-white border-b-3 border-legoDark sticky top-0 z-40 shadow-md no-print">
+        <div class="lego-studs-bar bg-legoRed !h-2"></div>
+        <div class="max-w-5xl mx-auto px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <!-- 精簡標題列 -->
+            <div class="flex items-center justify-between sm:justify-start gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 bg-legoYellow rounded border-2 border-legoDark flex flex-col items-center justify-center shadow-[0_2px_0_#1E1E1E] shrink-0">
+                        <div class="flex gap-1">
+                            <span class="w-1 h-1 bg-legoDark rounded-full"></span>
+                            <span class="w-1 h-1 bg-legoDark rounded-full"></span>
+                        </div>
+                        <div class="w-2.5 h-1 border-b-2 border-legoDark rounded-full mt-0.5"></div>
+                    </div>
+                    <h1 class="text-base sm:text-lg font-black tracking-wide drop-shadow-[0_1px_0_#1E1E1E] truncate">
+                        設計元素：點、線、面
+                    </h1>
+                </div>
+                <span class="bg-legoYellow text-legoDark text-[10px] sm:text-xs font-black px-1.5 py-0.5 rounded border border-legoDark shrink-0">
+                    設計與科技科
+                </span>
+            </div>
+
+            <!-- 緊湊橫向三按鈕導覽 (手機版單行並排不換行) -->
+            <nav class="grid grid-cols-3 sm:flex gap-1.5 text-xs">
+                <button onclick="switchPage('teach')" id="nav-teach" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-legoYellow text-legoDark px-2 py-1.5 flex items-center justify-center gap-1 truncate">
+                    <span>🧱 1.教學</span>
+                </button>
+                <button onclick="switchPage('task')" id="nav-task" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark px-2 py-1.5 flex items-center justify-center gap-1 truncate">
+                    <span>✏️ 2.任務</span>
+                </button>
+                <button onclick="switchPage('upload')" id="nav-upload" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark px-2 py-1.5 flex items-center justify-center gap-1 truncate">
+                    <span>📷 3.呈交</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-5xl w-full mx-auto px-3 sm:px-4 pt-3 pb-8 flex-1">
+
+        <!-- ========================================================= -->
+        <!-- 頁面一：點、線、面互動教學頁面                            -->
+        <!-- ========================================================= -->
+        <div id="page-teach" class="space-y-3 no-print">
+            <!-- 緊湊單行標題列（大幅節省垂直空間） -->
+            <div class="lego-brick-card bg-legoBlue text-white px-3.5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="bg-legoYellow text-legoDark text-[10px] font-black px-1.5 py-0.5 rounded border border-legoDark shrink-0">01/3</span>
+                    <h2 class="text-sm sm:text-base font-black truncate">視覺空間基本元素 — 點、線、面</h2>
+                </div>
+                <button onclick="switchPage('task')" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-legoYellow text-legoDark px-2.5 py-1 text-xs shrink-0">
+                    第2頁任務 ➔
+                </button>
+            </div>
+
+            <!-- 緊湊教學子分頁按鈕 -->
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+                <button onclick="switchLessonTab('dot')" id="tab-dot" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-legoRed text-white py-1.5 px-1 text-center flex flex-col items-center justify-center">
+                    <span class="text-[10px] opacity-90 leading-tight">01/DOT</span>
+                    <span class="text-xs sm:text-sm font-black leading-tight">點構成</span>
+                </button>
+                <button onclick="switchLessonTab('line')" id="tab-line" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark py-1.5 px-1 text-center flex flex-col items-center justify-center">
+                    <span class="text-[10px] text-gray-500 leading-tight">02/LINE</span>
+                    <span class="text-xs sm:text-sm font-black leading-tight">線構成</span>
+                </button>
+                <button onclick="switchLessonTab('plane')" id="tab-plane" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark py-1.5 px-1 text-center flex flex-col items-center justify-center">
+                    <span class="text-[10px] text-gray-500 leading-tight">03/PLANE</span>
+                    <span class="text-xs sm:text-sm font-black leading-tight">面延伸</span>
+                </button>
+                <button onclick="switchLessonTab('master')" id="tab-master" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark py-1.5 px-1 text-center flex flex-col items-center justify-center">
+                    <span class="text-[10px] text-gray-500 leading-tight">04/ART</span>
+                    <span class="text-xs sm:text-sm font-black leading-tight">名畫賞析</span>
+                </button>
+            </div>
+
+            <!-- 教學內容卡片 -->
+            <div class="lego-brick-card bg-white overflow-hidden">
+                <div class="lego-studs-bar bg-gray-100 !h-2"></div>
+
+                <!-- 1. 點 & 點構成 (含互動點陣畫布) -->
+                <div id="content-dot" class="p-4 sm:p-5 space-y-4">
+                    <div class="border-l-8 border-legoRed pl-4">
+                        <h3 class="text-2xl font-black text-legoRed">1. 點 ＆ 點構成 (Dot)</h3>
+                        <p class="font-bold text-gray-700 mt-1">點 — 視覺空間中可見的最小單位</p>
+                    </div>
+                    <p class="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border-2 border-gray-200">
+                        點沒有方向、大小、形狀之分；但依據<strong>大小、型態、擺放位置</strong>的不同，產生的視覺與心理作用也不同。當多個點群集排列時，會產生視覺殘留，進而構成<strong>直線、曲線或遠近空間</strong>的形象。
+                    </p>
+
+                    <!-- 互動實驗室：點構成實驗 -->
+                    <div class="bg-legoDark text-white p-5 rounded-xl border-3 border-legoDark space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="bg-legoYellow text-legoDark text-xs font-black px-2 py-0.5 rounded">互動實驗室 1</span>
+                                <h4 class="font-bold text-lg text-legoYellow mt-1">點擊下方黑色畫布放置「積木圓點」，觀察點如何形成線與空間！</h4>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="toggleDotConnect()" id="btnDotConnect" class="lego-btn bg-legoBlue text-white text-xs px-3 py-1.5">
+                                    連線視覺殘留：開啟
+                                </button>
+                                <button onclick="presetDotSpace()" class="lego-btn bg-legoGreen text-white text-xs px-3 py-1.5">
+                                    示範：大小變化產生空間感
+                                </button>
+                                <button onclick="clearDotCanvas()" class="lego-btn bg-white text-legoDark text-xs px-3 py-1.5">
+                                    清除重來
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4 text-xs bg-white/10 p-3 rounded-lg">
+                            <label class="flex items-center gap-2 font-bold">
+                                點的大小：
+                                <input type="range" id="dotSizeSlider" min="4" max="32" value="10" class="accent-legoYellow">
+                                <span id="dotSizeVal" class="text-legoYellow">10px</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold">積木顏色：</span>
+                                <button onclick="setDotColor('#F7D117')" class="w-5 h-5 rounded-full bg-legoYellow border-2 border-white"></button>
+                                <button onclick="setDotColor('#D9232E')" class="w-5 h-5 rounded-full bg-legoRed border-2 border-white"></button>
+                                <button onclick="setDotColor('#00A3E0')" class="w-5 h-5 rounded-full bg-sky-400 border-2 border-white"></button>
+                                <button onclick="setDotColor('#FFFFFF')" class="w-5 h-5 rounded-full bg-white border-2 border-gray-400"></button>
+                            </div>
+                        </div>
+
+                        <div class="w-full h-64 bg-black/70 rounded-lg border-2 border-white/20 overflow-hidden relative">
+                            <canvas id="dotCanvas" class="w-full h-full interactive-canvas"></canvas>
+                            <span class="absolute bottom-2 right-3 text-[11px] text-gray-400 pointer-events-none">提示：在畫布上連續點擊不同位置</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 線 & 線構成 (含互動波浪曲面實驗) -->
+                <div id="content-line" class="p-6 space-y-6 hidden">
+                    <div class="border-l-8 border-legoBlue pl-4">
+                        <h3 class="text-2xl font-black text-legoBlue">2. 線 ＆ 線構成 (Line)</h3>
+                        <p class="font-bold text-gray-700 mt-1">線 — 點移動的軌跡</p>
+                    </div>
+                    <p class="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border-2 border-gray-200">
+                        如果說點是靜止的，那麼線就是<strong>點移動的軌跡</strong>。線具有位置、長度、寬度、方向、形狀等屬性。將大量的線以<strong>疏密排列</strong>，並加入方向與曲線的流動，便可以呈現立體「曲面」與「面化」的效果。
+                    </p>
+
+                    <!-- 互動實驗室：線的面化與曲面流動 -->
+                    <div class="bg-legoDark text-white p-5 rounded-xl border-3 border-legoDark space-y-4">
+                        <div>
+                            <span class="bg-legoYellow text-legoDark text-xs font-black px-2 py-0.5 rounded">互動實驗室 2</span>
+                            <h4 class="font-bold text-lg text-sky-400 mt-1">調整滑桿改變線條的「疏密程度」與「波浪幅度」，體驗線如何變成面！</h4>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white/10 p-3 rounded-lg text-xs font-bold">
+                            <label class="flex flex-col gap-1">
+                                <span>線條數量（疏密）：<span id="lineCountVal" class="text-legoYellow">28 條</span></span>
+                                <input type="range" id="lineCountSlider" min="4" max="60" value="28" oninput="drawLineCanvas()" class="accent-legoYellow">
+                            </label>
+                            <label class="flex flex-col gap-1">
+                                <span>曲線流動幅度：<span id="lineAmpVal" class="text-legoYellow">45</span></span>
+                                <input type="range" id="lineAmpSlider" min="0" max="80" value="45" oninput="drawLineCanvas()" class="accent-sky-400">
+                            </label>
+                            <label class="flex flex-col gap-1">
+                                <span>線條粗細：<span id="lineWidthVal" class="text-legoYellow">1.5px</span></span>
+                                <input type="range" id="lineWidthSlider" min="1" max="5" step="0.5" value="1.5" oninput="drawLineCanvas()" class="accent-legoRed">
+                            </label>
+                        </div>
+
+                        <div class="w-full h-64 bg-black/70 rounded-lg border-2 border-white/20 overflow-hidden">
+                            <canvas id="lineCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 面 的構成 (含四種成面方式互動切換) -->
+                <div id="content-plane" class="p-6 space-y-6 hidden">
+                    <div class="border-l-8 border-legoGreen pl-4">
+                        <h3 class="text-2xl font-black text-legoGreen">3. 面 的構成 (Plane)</h3>
+                        <p class="font-bold text-gray-700 mt-1">面 — 即是點 ＆ 線的延伸，產生一個範圍</p>
+                    </div>
+
+                    <!-- 互動實驗室：四種成面演變模擬器 -->
+                    <div class="bg-legoDark text-white p-5 rounded-xl border-3 border-legoDark space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="bg-legoYellow text-legoDark text-xs font-black px-2 py-0.5 rounded">互動實驗室 3</span>
+                                <h4 class="font-bold text-lg text-emerald-400 mt-1">選擇一種構成方式，並拖動「演變進度」觀察面的形成！</h4>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button onclick="setPlaneMode(1)" id="pmode-1" class="lego-btn bg-legoYellow text-legoDark text-xs py-2 px-2">① 足夠大的點</button>
+                            <button onclick="setPlaneMode(2)" id="pmode-2" class="lego-btn bg-white text-legoDark text-xs py-2 px-2">② 多個點排列</button>
+                            <button onclick="setPlaneMode(3)" id="pmode-3" class="lego-btn bg-white text-legoDark text-xs py-2 px-2">③ 線圍出的範圍</button>
+                            <button onclick="setPlaneMode(4)" id="pmode-4" class="lego-btn bg-white text-legoDark text-xs py-2 px-2">④ 連續排列的線</button>
+                        </div>
+
+                        <div class="bg-white/10 p-3 rounded-lg flex flex-col sm:flex-row items-center gap-4 text-xs font-bold">
+                            <span id="planeModeDesc" class="text-legoYellow flex-1">① 將單一的「點」不斷放大，達到一定面積後即成為「面」。</span>
+                            <label class="flex items-center gap-2 shrink-0">
+                                演變程度：
+                                <input type="range" id="planeProgressSlider" min="5" max="100" value="75" oninput="drawPlaneCanvas()" class="accent-legoGreen">
+                            </label>
+                        </div>
+
+                        <div class="w-full h-60 bg-black/70 rounded-lg border-2 border-white/20 overflow-hidden">
+                            <canvas id="planeCanvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 康丁斯基名畫賞析 (讀取同資料夾的 picture.jpg) -->
+                <div id="content-master" class="p-4 sm:p-5 space-y-4 hidden">
+                    <div class="border-l-8 border-legoOrange pl-3">
+                        <h3 class="text-xl font-black text-legoOrange">4. 點．線．面 Point and Line to Plane</h3>
+                        <p class="font-bold text-gray-700 text-sm">抽象藝術大師 康丁斯基 (Wassily Kandinsky)</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+                        <div class="rounded-xl overflow-hidden border-3 border-legoDark shadow-[0_4px_0_#1E1E1E] bg-amber-50">
+                            <!-- 讀取同一資料夾下的 picture.jpg (並自動嘗試 picture.jpeg / picture.png) -->
+                            <img src="picture.jpg" 
+                                 alt="Composition VIII, Wassily Kandinsky" 
+                                 class="w-full h-auto object-contain max-h-80 mx-auto bg-white"
+                                 onerror="if(!this.dataset.triedJpeg){this.dataset.triedJpeg=1;this.src='picture.jpeg';}else if(!this.dataset.triedPng){this.dataset.triedPng=1;this.src='picture.png';}else{this.onerror=null;this.src='https://placehold.co/600x420/F5E6CA/1E1E1E?text=請確認+picture+圖檔已放入同一資料夾';}">
+                            <div class="bg-legoDark text-white text-xs p-2 text-center font-medium">
+                                Composition VIII, Wassily Kandinsky, 1923 ｜ 康丁斯基作品
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            <p class="text-gray-700 text-sm leading-relaxed">
+                                康丁斯基在著作《點．線．面》中，將藝術歸納為三種基本元素，探討構圖的基本原則與觀念：
+                            </p>
+                            <ul class="space-y-2 text-xs sm:text-sm">
+                                <li class="flex items-start gap-2 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                                    <span class="font-black text-legoRed shrink-0">● 點：</span>
+                                    <span>畫面中大小不一的同心圓與色點，像音樂中的節拍與重心。</span>
+                                </li>
+                                <li class="flex items-start gap-2 bg-blue-50 p-2.5 rounded-lg border border-blue-200">
+                                    <span class="font-black text-legoBlue shrink-0">╱ 線：</span>
+                                    <span>交錯的直線、銳角折線與波浪曲線，賦予畫面動態與方向感。</span>
+                                </li>
+                                <li class="flex items-start gap-2 bg-yellow-50 p-2.5 rounded-lg border border-yellow-200">
+                                    <span class="font-black text-amber-700 shrink-0">▲ 面：</span>
+                                    <span>三角形、半圓與棋盤格色塊，營造出豐富的色彩層次與空間深度。</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 頁面二：積木人仔紙本設計任務頁面                          -->
+        <!-- ========================================================= -->
+        <div id="page-task" class="space-y-3 hidden">
+            <!-- 緊湊任務指引列 -->
+            <div class="lego-brick-card bg-legoRed text-white px-3.5 py-2 flex items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="bg-legoYellow text-legoDark text-[10px] font-black px-1.5 py-0.5 rounded border border-legoDark shrink-0">02/3</span>
+                    <h2 class="text-sm sm:text-base font-black truncate">任務：積木人仔外觀手繪與上色</h2>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="window.print()" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark px-2.5 py-1 text-xs">
+                        🖨️ 列印
+                    </button>
+                    <button onclick="switchPage('upload')" class="lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-legoYellow text-legoDark px-2.5 py-1 text-xs">
+                        第3頁呈交 ➔
+                    </button>
+                </div>
+            </div>
+
+            <!-- 工作紙本體 (列印時會保留此區塊) -->
+            <div class="lego-brick-card bg-white overflow-hidden print-only-area">
+                <div class="lego-studs-bar bg-legoYellow no-print"></div>
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="border-b-2 border-gray-200 pb-4 flex flex-col sm:flex-row justify-between gap-2">
+                        <div>
+                            <h3 class="text-xl font-black text-legoDark">試將你對「點、線、面」的認識設計積木人仔的外觀</h3>
+                            <p class="text-sm text-gray-600 mt-1">創作要求：請在紙張上同時完成<strong>正面</strong>與<strong>後面</strong>的服裝及表情造型設計，並塗上鮮明色彩。</p>
+                        </div>
+                        <div class="text-xs font-bold text-gray-500 sm:text-right">
+                            姓名：______________<br>班別：______________
+                        </div>
+                    </div>
+
+                    <!-- 清晰高解析度 SVG 積木人仔線稿 (正面 + 背面) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 py-6 items-center justify-items-center bg-white rounded-xl border-2 border-dashed border-gray-300">
+                        <!-- 正面人仔 SVG -->
+                        <div class="flex flex-col items-center">
+                            <svg viewBox="0 0 260 360" class="w-56 sm:w-64 h-auto" xmlns="http://www.w3.org/2000/svg">
+                                <g fill="#FFFFFF" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="108" y="14" width="44" height="16" rx="2"/>
+                                    <rect x="82" y="30" width="96" height="82" rx="22"/>
+                                    <rect x="102" y="112" width="56" height="12"/>
+                                    <path d="M 78 128 C 58 128, 48 150, 38 212 L 66 218 L 78 150 Z"/>
+                                    <path d="M 182 128 C 202 128, 212 150, 222 212 L 194 218 L 182 150 Z"/>
+                                    <rect x="44" y="214" width="16" height="12" transform="rotate(12 44 214)"/>
+                                    <path d="M 42 226 C 26 228, 22 254, 38 262 L 43 254 C 34 249, 36 236, 46 235 C 56 236, 58 249, 49 254 L 54 262 C 70 254, 66 228, 50 226 Z"/>
+                                    <rect x="200" y="216" width="16" height="12" transform="rotate(-12 200 216)"/>
+                                    <path d="M 210 226 C 194 228, 190 254, 206 262 L 211 254 C 202 249, 204 236, 214 235 C 224 236, 226 249, 217 254 L 222 262 C 238 254, 234 228, 218 226 Z"/>
+                                    <polygon points="82,124 178,124 192,226 68,226"/>
+                                    <rect x="76" y="226" width="108" height="18"/>
+                                    <rect x="123" y="244" width="14" height="58" rx="4"/>
+                                    <rect x="76" y="244" width="47" height="100"/>
+                                    <line x1="76" y1="322" x2="123" y2="322"/>
+                                    <rect x="137" y="244" width="47" height="100"/>
+                                    <line x1="137" y1="322" x2="184" y2="322"/>
+                                </g>
+                            </svg>
+                            <span class="mt-3 px-5 py-1 bg-legoDark text-white font-black text-sm rounded-full tracking-widest">正面 (FRONT)</span>
+                        </div>
+
+                        <!-- 背面人仔 SVG -->
+                        <div class="flex flex-col items-center">
+                            <svg viewBox="0 0 260 360" class="w-56 sm:w-64 h-auto" xmlns="http://www.w3.org/2000/svg">
+                                <g fill="#FFFFFF" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="108" y="14" width="44" height="16" rx="2"/>
+                                    <rect x="82" y="30" width="96" height="82" rx="22"/>
+                                    <rect x="102" y="112" width="56" height="12"/>
+                                    <path d="M 78 128 C 58 128, 48 150, 38 212 L 66 218 L 78 150 Z"/>
+                                    <path d="M 182 128 C 202 128, 212 150, 222 212 L 194 218 L 182 150 Z"/>
+                                    <rect x="44" y="214" width="16" height="12" transform="rotate(12 44 214)"/>
+                                    <path d="M 42 226 C 26 228, 22 254, 38 262 L 43 254 C 34 249, 36 236, 46 235 C 56 236, 58 249, 49 254 L 54 262 C 70 254, 66 228, 50 226 Z"/>
+                                    <rect x="200" y="216" width="16" height="12" transform="rotate(-12 200 216)"/>
+                                    <path d="M 210 226 C 194 228, 190 254, 206 262 L 211 254 C 202 249, 204 236, 214 235 C 224 236, 226 249, 217 254 L 222 262 C 238 254, 234 228, 218 226 Z"/>
+                                    <polygon points="82,124 178,124 192,226 68,226"/>
+                                    <rect x="76" y="226" width="108" height="18"/>
+                                    <rect x="123" y="244" width="14" height="58" rx="4"/>
+                                    <rect x="76" y="244" width="47" height="100"/>
+                                    <rect x="137" y="244" width="47" height="100"/>
+                                </g>
+                            </svg>
+                            <span class="mt-3 px-5 py-1 bg-legoDark text-white font-black text-sm rounded-full tracking-widest">後面 (BACK)</span>
+                        </div>
+                    </div>
+
+                    <!-- 靈感提示卡 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs no-print">
+                        <div class="bg-red-50 border-2 border-red-200 p-3 rounded-xl">
+                            <span class="font-black text-legoRed block mb-1">● 點的運用建議</span>
+                            圓點花紋服飾、鈕扣、雀斑、眼睛瞳孔、背景波點裝飾。
+                        </div>
+                        <div class="bg-blue-50 border-2 border-blue-200 p-3 rounded-xl">
+                            <span class="font-black text-legoBlue block mb-1">╱ 線的運用建議</span>
+                            條紋上衣、頭髮絲線、閃電圖案、拉鍊與衣服皺摺線條。
+                        </div>
+                        <div class="bg-green-50 border-2 border-green-200 p-3 rounded-xl">
+                            <span class="font-black text-legoGreen block mb-1">■ 面的運用建議</span>
+                            幾何色塊拼接、披風色面、徽章圖形、對比色彩區塊。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 頁面三：拍照上載、50字文字輸入與生成 PDF 下載頁面         -->
+        <!-- ========================================================= -->
+        <div id="page-upload" class="space-y-3 hidden no-print">
+            <!-- 緊湊頁面標題列 -->
+            <div class="lego-brick-card bg-legoGreen text-white px-3.5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="bg-legoYellow text-legoDark text-[10px] font-black px-1.5 py-0.5 rounded border border-legoDark shrink-0">03/3</span>
+                    <h2 id="uploadPageHeaderTitle" class="text-sm sm:text-base font-black truncate">作品拍照上傳與設計說明輸入</h2>
+                </div>
+                <span class="text-[11px] font-bold text-green-100 hidden sm:inline">完成後可預覽及下載 A4 PDF</span>
+            </div>
+
+            <!-- 【視圖 A】學生資料與上傳表單（與 PDF 結果頁分開顯示） -->
+            <div id="upload-form-view" class="lego-brick-card bg-white overflow-hidden">
+                <div class="lego-studs-bar bg-legoYellow !h-2"></div>
+                <div class="p-4 sm:p-6 space-y-5">
+                    
+                    <!-- 步驟 1：設計師資料 -->
+                    <div class="bg-yellow-50 p-3.5 rounded-xl border-2 border-legoDark grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-black text-legoDark mb-1">① 學生姓名 *</label>
+                            <input type="text" id="studentName" placeholder="請輸入姓名" class="w-full px-3 py-2 border-2 border-legoDark rounded-lg font-bold bg-white focus:outline-none focus:ring-2 focus:ring-legoBlue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-legoDark mb-1">② 班別 *</label>
+                            <input type="text" id="studentClass" placeholder="例如：2A" class="w-full px-3 py-2 border-2 border-legoDark rounded-lg font-bold bg-white focus:outline-none focus:ring-2 focus:ring-legoBlue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-legoDark mb-1">③ 班號 *</label>
+                            <input type="text" id="studentNumber" placeholder="例如：15" class="w-full px-3 py-2 border-2 border-legoDark rounded-lg font-bold bg-white focus:outline-none focus:ring-2 focus:ring-legoBlue">
+                        </div>
+                    </div>
+
+                    <!-- 步驟 2：雙階段作品拍照上傳區（紙本設計稿 + 立體組裝上色作品） -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 2A. 紙本設計稿拍照 -->
+                        <div class="space-y-2.5 bg-gray-50 p-3.5 rounded-xl border-2 border-gray-200">
+                            <label class="block font-black text-sm sm:text-base flex items-center gap-2">
+                                <span class="w-6 h-6 rounded bg-legoRed text-white text-xs flex items-center justify-center border-2 border-legoDark">4</span>
+                                拍攝「紙本設計稿」*
+                            </label>
+                            <p class="text-xs text-gray-600">請拍下紙張上的正面與後面手繪設計草圖：</p>
+
+                            <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, 'design')">
+
+                            <div id="photoDropZone" onclick="document.getElementById('photoInput').click()" 
+                                 class="w-full h-52 border-3 border-dashed border-legoDark rounded-xl bg-white hover:bg-yellow-50 transition-colors flex flex-col items-center justify-center p-3 cursor-pointer relative overflow-hidden group">
+                                
+                                <div id="uploadPlaceholder" class="text-center space-y-2">
+                                    <div class="w-11 h-11 mx-auto bg-legoYellow rounded-xl border-2 border-legoDark shadow-[0_3px_0_#1E1E1E] flex items-center justify-center group-hover:scale-105 transition-transform">
+                                        <svg class="w-6 h-6 text-legoDark" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        </svg>
+                                    </div>
+                                    <p class="font-black text-sm text-legoDark">點擊拍攝 / 上載紙本設計紙</p>
+                                </div>
+
+                                <img id="photoPreview" src="" alt="紙本設計預覽" class="hidden w-full h-full object-contain rounded-lg">
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button type="button" onclick="document.getElementById('photoInput').click()" class="lego-btn bg-legoBlue text-white text-xs px-3 py-2 flex-1">
+                                    📷 拍照 / 更換相片
+                                </button>
+                                <button type="button" id="clearPhotoBtn" onclick="clearPhoto('design')" class="hidden lego-btn bg-gray-200 text-legoDark text-xs px-3 py-2">
+                                    清除
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2B. 組裝及上色完成作品拍照 -->
+                        <div class="space-y-2.5 bg-gray-50 p-3.5 rounded-xl border-2 border-gray-200">
+                            <label class="block font-black text-sm sm:text-base flex items-center gap-2">
+                                <span class="w-6 h-6 rounded bg-legoGreen text-white text-xs flex items-center justify-center border-2 border-legoDark">5</span>
+                                拍攝「組裝及上色實體作品」*
+                            </label>
+                            <p class="text-xs text-gray-600">完成立體組裝及上色後，請拍下你的積木人仔成品：</p>
+
+                            <input type="file" id="assembledInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, 'assembled')">
+
+                            <div id="assembledDropZone" onclick="document.getElementById('assembledInput').click()" 
+                                 class="w-full h-52 border-3 border-dashed border-legoDark rounded-xl bg-white hover:bg-green-50 transition-colors flex flex-col items-center justify-center p-3 cursor-pointer relative overflow-hidden group">
+                                
+                                <div id="assembledPlaceholder" class="text-center space-y-2">
+                                    <div class="w-11 h-11 mx-auto bg-legoGreen text-white rounded-xl border-2 border-legoDark shadow-[0_3px_0_#1E1E1E] flex items-center justify-center group-hover:scale-105 transition-transform">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        </svg>
+                                    </div>
+                                    <p class="font-black text-sm text-legoDark">點擊拍攝 / 上載組裝上色成品</p>
+                                </div>
+
+                                <img id="assembledPreview" src="" alt="組裝作品預覽" class="hidden w-full h-full object-contain rounded-lg">
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button type="button" onclick="document.getElementById('assembledInput').click()" class="lego-btn bg-legoGreen text-white text-xs px-3 py-2 flex-1">
+                                    📷 拍照 / 更換成品相片
+                                </button>
+                                <button type="button" id="clearAssembledBtn" onclick="clearPhoto('assembled')" class="hidden lego-btn bg-gray-200 text-legoDark text-xs px-3 py-2">
+                                    清除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步驟 3：50字設計理念輸入區 -->
+                    <div class="space-y-2.5 pt-2 border-t-2 border-gray-200">
+                        <label for="designDescription" class="block font-black text-base flex items-center gap-2">
+                            <span class="w-6 h-6 rounded bg-legoBlue text-white text-xs flex items-center justify-center border-2 border-legoDark">6</span>
+                            撰寫設計說明（約 50 字） *
+                        </label>
+                        <p class="text-xs text-gray-600">請用大約 50 字，解釋如何使用「點、線、面」設計與上色此積木人：</p>
+
+                        <div>
+                            <textarea id="designDescription" rows="3" oninput="updateWordCount()"
+                                      placeholder="例如：我運用了大小不同的圓點作為人仔衣服的鈕扣與裝飾（點），並以交錯的直線與波浪曲線勾勒出服裝的動態紋理（線），最後以鮮明的紅、黃幾何色塊填滿服裝範圍（面），展現活潑的積木風格。"
+                                      class="w-full p-3.5 border-3 border-legoDark rounded-xl font-medium text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-4 focus:ring-legoYellow resize-none"></textarea>
+                            
+                            <div class="mt-2 flex items-center justify-between text-xs font-bold">
+                                <span id="wordCountHint" class="text-gray-500">建議字數：40 - 65 字</span>
+                                <span class="px-3 py-1 rounded-full bg-legoDark text-white">
+                                    目前字數：<span id="charCount" class="text-legoYellow text-sm">0</span> 字
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="button" onclick="showPdfResultPage()" class="lego-btn w-full bg-legoRed text-white py-3 px-6 text-base sm:text-lg font-black flex items-center justify-center gap-2">
+                                <span>下一步：生成並檢視 A4 PDF 功課 ➔</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 【視圖 B】獨立的 A4 PDF 結果預覽與下載呈交頁（完成輸入後才切換顯示） -->
+            <div id="upload-result-view" class="hidden space-y-4">
+                <!-- 操作與 Microsoft Teams 呈交提示橫幅 -->
+                <div class="lego-brick-card bg-white p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-black text-legoDark">請檢查下方 A4 作業預覽是否正確</h3>
+                            <p class="text-xs text-gray-600">確認內容無誤後，請按右側按鈕下載 PDF 檔案，並前往 <strong>Microsoft Teams</strong> 呈交功課。</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" onclick="backToUploadForm()" class="lego-btn bg-gray-100 text-legoDark px-3.5 py-2 text-xs sm:text-sm">
+                                ⬅ 返回修改內容
+                            </button>
+                            <button type="button" onclick="exportCardToPDF()" id="pdfBtn" class="lego-btn bg-legoRed text-white px-4 py-2 text-xs sm:text-sm font-black flex items-center gap-1.5">
+                                📥 確認無誤，下載 A4 PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Teams 呈交指引欄 -->
+                    <div class="bg-indigo-50 border-2 border-indigo-300 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 text-indigo-950 font-bold">
+                            <span class="bg-indigo-600 text-white px-2 py-0.5 rounded font-black shrink-0">Teams 呈交步驟</span>
+                            <span>1. 下載此 PDF 檔案 ➔ 2. 開啟 Microsoft Teams 設計與科技科「作業」分頁 ➔ 3. 上載 PDF 並按「繳交」。</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 供 html2canvas 截取轉存為標準 A4 比例 (794x1123px) 的排版區 -->
+                <div class="overflow-x-auto pb-2">
+                    <div id="pdfCaptureArea" class="bg-white border-4 border-legoDark rounded-xl overflow-hidden mx-auto flex flex-col justify-between shadow-lg" style="width: 794px; height: 1123px;">
+                        <div>
+                            <!-- A4 頂部標題欄 -->
+                            <div class="bg-legoRed text-white p-7 border-b-4 border-legoDark flex justify-between items-center gap-4">
+                                <div>
+                                    <span class="bg-legoYellow text-legoDark text-xs font-black px-2.5 py-1 rounded border-2 border-legoDark">設計與科技科作業呈交</span>
+                                    <h3 class="text-3xl font-black mt-2 tracking-wide">設計元素「點、線、面」— 積木人仔設計</h3>
+                                </div>
+                                <div class="text-right bg-white text-legoDark px-5 py-3 rounded-xl border-3 border-legoDark shrink-0">
+                                    <p class="text-xs text-gray-500 font-bold">設計師資料</p>
+                                    <p id="cardStudentInfo" class="font-black text-lg mt-0.5"></p>
+                                </div>
+                            </div>
+
+                            <!-- A4 中央雙作品展示區 -->
+                            <div class="p-7 space-y-6">
+                                <div class="grid grid-cols-2 gap-6">
+                                    <div class="border-3 border-legoDark rounded-xl p-4 bg-gray-50 flex flex-col items-center justify-between h-[460px]">
+                                        <div class="flex-1 w-full flex items-center justify-center overflow-hidden">
+                                            <img id="cardPhoto" src="" alt="紙本設計稿" class="max-h-full max-w-full rounded object-contain">
+                                        </div>
+                                        <span class="text-sm text-legoDark font-black mt-3 bg-legoYellow px-4 py-1 rounded-full border-2 border-legoDark">① 紙本外觀設計稿</span>
+                                    </div>
+                                    <div class="border-3 border-legoDark rounded-xl p-4 bg-gray-50 flex flex-col items-center justify-between h-[460px]">
+                                        <div class="flex-1 w-full flex items-center justify-center overflow-hidden">
+                                            <img id="cardAssembledPhoto" src="" alt="組裝上色成品" class="max-h-full max-w-full rounded object-contain">
+                                        </div>
+                                        <span class="text-sm text-legoDark font-black mt-3 bg-legoGreen text-white px-4 py-1 rounded-full border-2 border-legoDark">② 立體組裝及上色成品</span>
+                                    </div>
+                                </div>
+
+                                <!-- A4 設計理念說明框 -->
+                                <div class="bg-yellow-50 p-6 rounded-xl border-3 border-legoDark space-y-3 min-h-[250px]">
+                                    <div class="flex items-center justify-between border-b-2 border-yellow-200 pb-2">
+                                        <span class="bg-legoBlue text-white text-sm font-black px-4 py-1 rounded-full">
+                                            點・線・面 設計理念說明
+                                        </span>
+                                        <span id="cardWordCount" class="text-sm font-bold text-gray-600"></span>
+                                    </div>
+                                    <p id="cardDescription" class="text-lg font-medium leading-loose text-gray-900 pt-1"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- A4 底部頁尾 -->
+                        <div class="px-7 py-5 bg-gray-100 border-t-3 border-legoDark flex justify-between items-center text-sm text-gray-600 font-bold">
+                            <span>設計與科技科 — 設計元素：點、線、面互動教學系統</span>
+                            <span id="cardTimestamp"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 自訂積木風格提示訊息框 (取代 alert) -->
+    <div id="customModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+        <div class="lego-brick-card bg-white max-w-sm w-full overflow-hidden">
+            <div class="lego-studs-bar bg-legoRed"></div>
+            <div class="p-6 text-center space-y-4">
+                <div class="w-12 h-12 mx-auto bg-legoYellow rounded-full border-3 border-legoDark flex items-center justify-center font-black text-xl">
+                    !
+                </div>
+                <h4 id="modalTitle" class="text-xl font-black text-legoDark">提示訊息</h4>
+                <p id="modalMessage" class="text-sm font-medium text-gray-700 leading-relaxed"></p>
+                <button onclick="closeModal()" class="lego-btn w-full bg-legoYellow text-legoDark py-2.5 text-base">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 互動與 PDF 生成邏輯 -->
+    <script>
+        /* =========================================================
+           1. 三大獨立頁面切換邏輯 (教學 / 任務 / 拍照上載)
+           ========================================================= */
+        function switchPage(pageName) {
+            const pages = ['teach', 'task', 'upload'];
+            pages.forEach(p => {
+                const pageEl = document.getElementById('page-' + p);
+                const navBtn = document.getElementById('nav-' + p);
+                if (p === pageName) {
+                    pageEl.classList.remove('hidden');
+                    navBtn.className = 'lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-legoYellow text-legoDark px-2 py-1.5 flex items-center justify-center gap-1 truncate';
+                } else {
+                    pageEl.classList.add('hidden');
+                    navBtn.className = 'lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark px-2 py-1.5 flex items-center justify-center gap-1 truncate';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // 切換回教學頁時重繪互動畫布確保尺寸正確
+            if (pageName === 'teach') {
+                resizeAllCanvases();
+            }
+        }
+
+        /* =========================================================
+           2. 教學分頁切換邏輯
+           ========================================================= */
+        function switchLessonTab(tabName) {
+            const tabs = ['dot', 'line', 'plane', 'master'];
+            const activeColors = {
+                'dot': 'bg-legoRed text-white',
+                'line': 'bg-legoBlue text-white',
+                'plane': 'bg-legoGreen text-white',
+                'master': 'bg-legoOrange text-white'
+            };
+
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                const content = document.getElementById('content-' + t);
+                
+                if (t === tabName) {
+                    btn.className = `lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] ${activeColors[t]} py-1.5 px-1 text-center flex flex-col items-center justify-center`;
+                    btn.querySelector('span:first-child').className = 'text-[10px] opacity-90 leading-tight';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'lego-btn !border-2 !shadow-[0_2px_0_#1E1E1E] bg-white text-legoDark py-1.5 px-1 text-center flex flex-col items-center justify-center';
+                    btn.querySelector('span:first-child').className = 'text-[10px] text-gray-500 leading-tight';
+                    content.classList.add('hidden');
+                }
+            });
+
+            // 切換子分頁時刷新對應的互動畫布
+            setTimeout(resizeAllCanvases, 30);
+        }
+
+        /* =========================================================
+           3. 互動實驗室 1：點 ＆ 點構成畫布
+           ========================================================= */
+        let dots = [];
+        let connectDots = true;
+        let currentDotColor = '#F7D117';
+
+        const dotSizeSlider = document.getElementById('dotSizeSlider');
+        dotSizeSlider.addEventListener('input', () => {
+            document.getElementById('dotSizeVal').textContent = dotSizeSlider.value + 'px';
+        });
+
+        function setDotColor(color) {
+            currentDotColor = color;
+        }
+
+        function toggleDotConnect() {
+            connectDots = !connectDots;
+            const btn = document.getElementById('btnDotConnect');
+            btn.textContent = connectDots ? '連線視覺殘留：開啟' : '連線視覺殘留：關閉';
+            btn.className = connectDots 
+                ? 'lego-btn bg-legoBlue text-white text-xs px-3 py-1.5' 
+                : 'lego-btn bg-gray-600 text-white text-xs px-3 py-1.5';
+            drawDotCanvas();
+        }
+
+        function clearDotCanvas() {
+            dots = [];
+            drawDotCanvas();
+        }
+
+        function presetDotSpace() {
+            const canvas = document.getElementById('dotCanvas');
+            const w = canvas.width;
+            const h = canvas.height;
+            dots = [
+                { x: w * 0.25, y: h * 0.25, r: 5, color: '#F7D117' },
+                { x: w * 0.40, y: h * 0.35, r: 9, color: '#F7D117' },
+                { x: w * 0.55, y: h * 0.50, r: 15, color: '#FE8A18' },
+                { x: w * 0.72, y: h * 0.72, r: 26, color: '#D9232E' }
+            ];
+            connectDots = true;
+            document.getElementById('btnDotConnect').textContent = '連線視覺殘留：開啟';
+            drawDotCanvas();
+        }
+
+        function initDotCanvasEvents() {
+            const canvas = document.getElementById('dotCanvas');
+            const addDotAt = (clientX, clientY) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                const r = parseInt(dotSizeSlider.value, 10);
+                dots.push({ x, y, r, color: currentDotColor });
+                drawDotCanvas();
+            };
+
+            canvas.addEventListener('mousedown', (e) => addDotAt(e.clientX, e.clientY));
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    addDotAt(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+        }
+
+        function drawDotCanvas() {
+            const canvas = document.getElementById('dotCanvas');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 預設初始示範點
+            if (dots.length === 0) {
+                const w = canvas.width;
+                const h = canvas.height;
+                dots = [
+                    { x: w * 0.2, y: h * 0.5, r: 8, color: '#F7D117' },
+                    { x: w * 0.4, y: h * 0.3, r: 8, color: '#00A3E0' },
+                    { x: w * 0.6, y: h * 0.7, r: 8, color: '#D9232E' },
+                    { x: w * 0.8, y: h * 0.4, r: 8, color: '#FFFFFF' }
+                ];
+            }
+
+            // 繪製視覺殘留虛線
+            if (connectDots && dots.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(dots[0].x, dots[0].y);
+                for (let i = 1; i < dots.length; i++) {
+                    ctx.lineTo(dots[i].x, dots[i].y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 繪製積木圓點
+            dots.forEach((d, idx) => {
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                ctx.fillStyle = d.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#1E1E1E';
+                ctx.stroke();
+
+                // 編號標籤
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(idx + 1, d.x - 3, d.y - d.r - 5);
+            });
+        }
+
+        /* =========================================================
+           4. 互動實驗室 2：線的面化與波浪曲面
+           ========================================================= */
+        function drawLineCanvas() {
+            const canvas = document.getElementById('lineCanvas');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const count = parseInt(document.getElementById('lineCountSlider').value, 10);
+            const amp = parseInt(document.getElementById('lineAmpSlider').value, 10);
+            const lw = parseFloat(document.getElementById('lineWidthSlider').value);
+
+            document.getElementById('lineCountVal').textContent = count + ' 條';
+            document.getElementById('lineAmpVal').textContent = amp;
+            document.getElementById('lineWidthVal').textContent = lw + 'px';
+
+            ctx.clearRect(0, 0, w, h);
+
+            const colors = ['#F7D117', '#00A3E0', '#FFFFFF', '#D9232E', '#00852B'];
+            const startY = h * 0.25;
+            const endY = h * 0.75;
+            const stepY = count > 1 ? (endY - startY) / (count - 1) : 0;
+
+            for (let i = 0; i < count; i++) {
+                const baseY = startY + i * stepY;
+                const phase = i * 0.12;
+                ctx.beginPath();
+                ctx.lineWidth = lw;
+                ctx.strokeStyle = colors[i % colors.length];
+
+                for (let x = 0; x <= w; x += 8) {
+                    const y = baseY + Math.sin((x / w) * Math.PI * 2.5 + phase) * amp * Math.sin((x / w) * Math.PI);
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        }
+
+        /* =========================================================
+           5. 互動實驗室 3：面的四種形成方式
+           ========================================================= */
+        let currentPlaneMode = 1;
+        const planeDescriptions = {
+            1: '① 足夠大的點：將單一的「點」不斷放大，達到一定面積後即成為「面」。',
+            2: '② 多個點排列：當許多「點」緊密圍繞排列時，視覺上會形成一個明確的「面」範圍。',
+            3: '③ 線圍出的範圍：移動的「線」首尾相接封閉起來，便界定出「面」的形狀。',
+            4: '④ 連續排列的線：將直線平行密集排列，就能填滿空間構成「面」。'
+        };
+
+        function setPlaneMode(mode) {
+            currentPlaneMode = mode;
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById('pmode-' + i);
+                btn.className = (i === mode)
+                    ? 'lego-btn bg-legoYellow text-legoDark text-xs py-2 px-2'
+                    : 'lego-btn bg-white text-legoDark text-xs py-2 px-2';
+            }
+            document.getElementById('planeModeDesc').textContent = planeDescriptions[mode];
+            drawPlaneCanvas();
+        }
+
+        function drawPlaneCanvas() {
+            const canvas = document.getElementById('planeCanvas');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const progress = parseInt(document.getElementById('planeProgressSlider').value, 10) / 100;
+
+            ctx.clearRect(0, 0, w, h);
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxRadius = Math.min(w, h) * 0.36;
+
+            if (currentPlaneMode === 1) {
+                // 模式1：點擴大成面
+                const r = 4 + (maxRadius - 4) * progress;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fillStyle = '#F7D117';
+                ctx.fill();
+            } else if (currentPlaneMode === 2) {
+                // 模式2：多個點圍成面
+                const dotCount = Math.floor(6 + 34 * progress);
+                for (let i = 0; i < dotCount; i++) {
+                    const angle = (i / dotCount) * Math.PI * 2;
+                    const px = cx + Math.cos(angle) * maxRadius;
+                    const py = cy + Math.sin(angle) * maxRadius;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#00A3E0';
+                    ctx.fill();
+                }
+            } else if (currentPlaneMode === 3) {
+                // 模式3：線封閉圍成面
+                ctx.beginPath();
+                ctx.arc(cx, cy, maxRadius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                if (progress > 0.96) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    ctx.fill();
+                }
+            } else if (currentPlaneMode === 4) {
+                // 模式4：平行排線填滿成面
+                const lineNum = Math.floor(3 + 22 * progress);
+                const size = maxRadius * 1.8;
+                const left = cx - size / 2;
+                const top = cy - size / 2;
+                for (let i = 0; i < lineNum; i++) {
+                    const lx = left + (i / (lineNum - 1 || 1)) * size;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, top);
+                    ctx.lineTo(lx, top + size);
+                    ctx.strokeStyle = '#D9232E';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function resizeAllCanvases() {
+            ['dotCanvas', 'lineCanvas', 'planeCanvas'].forEach(id => {
+                const c = document.getElementById(id);
+                if (c && c.parentElement && c.offsetParent !== null) {
+                    c.width = c.parentElement.clientWidth;
+                    c.height = c.parentElement.clientHeight;
+                }
+            });
+            drawDotCanvas();
+            drawLineCanvas();
+            drawPlaneCanvas();
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+        window.addEventListener('load', () => {
+            initDotCanvasEvents();
+            resizeAllCanvases();
+        });
+
+        /* =========================================================
+           6. 拍照上載與 50 字數統計邏輯
+           ========================================================= */
+        let uploadedDesignDataUrl = "";
+        let uploadedAssembledDataUrl = "";
+
+        function handlePhotoUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (type === 'design') {
+                    uploadedDesignDataUrl = e.target.result;
+                    document.getElementById('photoPreview').src = uploadedDesignDataUrl;
+                    document.getElementById('photoPreview').classList.remove('hidden');
+                    document.getElementById('uploadPlaceholder').classList.add('hidden');
+                    document.getElementById('clearPhotoBtn').classList.remove('hidden');
+                } else {
+                    uploadedAssembledDataUrl = e.target.result;
+                    document.getElementById('assembledPreview').src = uploadedAssembledDataUrl;
+                    document.getElementById('assembledPreview').classList.remove('hidden');
+                    document.getElementById('assembledPlaceholder').classList.add('hidden');
+                    document.getElementById('clearAssembledBtn').classList.remove('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPhoto(type) {
+            if (type === 'design') {
+                uploadedDesignDataUrl = "";
+                document.getElementById('photoInput').value = "";
+                document.getElementById('photoPreview').src = "";
+                document.getElementById('photoPreview').classList.add('hidden');
+                document.getElementById('uploadPlaceholder').classList.remove('hidden');
+                document.getElementById('clearPhotoBtn').classList.add('hidden');
+            } else {
+                uploadedAssembledDataUrl = "";
+                document.getElementById('assembledInput').value = "";
+                document.getElementById('assembledPreview').src = "";
+                document.getElementById('assembledPreview').classList.add('hidden');
+                document.getElementById('assembledPlaceholder').classList.remove('hidden');
+                document.getElementById('clearAssembledBtn').classList.add('hidden');
+            }
+        }
+
+        function updateWordCount() {
+            const text = document.getElementById('designDescription').value.trim();
+            const count = text.replace(/\s+/g, '').length;
+            const charCountEl = document.getElementById('charCount');
+            const hintEl = document.getElementById('wordCountHint');
+
+            charCountEl.textContent = count;
+            if (count >= 40 && count <= 65) {
+                hintEl.textContent = '✨ 字數非常理想！';
+                hintEl.className = 'text-legoGreen font-black';
+            } else if (count > 65) {
+                hintEl.textContent = '提示：字數稍多，建議精簡至約 50 字左右';
+                hintEl.className = 'text-legoOrange font-bold';
+            } else {
+                hintEl.textContent = '建議字數：40 - 65 字';
+                hintEl.className = 'text-gray-500';
+            }
+        }
+
+        /* =========================================================
+           7. 自訂提示視窗控制
+           ========================================================= */
+        function showModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            const modal = document.getElementById('customModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =========================================================
+           8. 驗證並切換至獨立的 A4 PDF 結果預覽頁
+           ========================================================= */
+        function showPdfResultPage() {
+            const name = document.getElementById('studentName').value.trim();
+            const studentClass = document.getElementById('studentClass').value.trim();
+            const studentNumber = document.getElementById('studentNumber').value.trim();
+            const description = document.getElementById('designDescription').value.trim();
+            const wordLen = description.replace(/\s+/g, '').length;
+
+            if (!name || !studentClass || !studentNumber) {
+                showModal("請填寫完整學生資料", "請先輸入你的「學生姓名」、「班別」與「班號」喔！");
+                if (!name) document.getElementById('studentName').focus();
+                else if (!studentClass) document.getElementById('studentClass').focus();
+                else document.getElementById('studentNumber').focus();
+                return;
+            }
+
+            if (!uploadedDesignDataUrl) {
+                showModal("尚未上載紙本設計稿", "請先拍攝並上載你在紙張上繪畫的「紙本設計稿」相片！");
+                return;
+            }
+
+            if (!uploadedAssembledDataUrl) {
+                showModal("尚未上載組裝上色成品", "請完成積木人仔的組裝及上色後，拍下並上載「組裝及上色實體作品」相片！");
+                return;
+            }
+
+            if (wordLen < 15) {
+                showModal("設計說明太短囉", "請用大約 50 字，清楚解釋你如何運用「點、線、面」設計積木人仔的外觀。");
+                document.getElementById('designDescription').focus();
+                return;
+            }
+
+            // 填入 A4 預覽卡片資料
+            document.getElementById('cardStudentInfo').textContent = `${studentClass} (${studentNumber}) ${name}`;
+            document.getElementById('cardPhoto').src = uploadedDesignDataUrl;
+            document.getElementById('cardAssembledPhoto').src = uploadedAssembledDataUrl;
+            document.getElementById('cardDescription').textContent = description;
+            document.getElementById('cardWordCount').textContent = `字數：${wordLen} 字`;
+            
+            const now = new Date();
+            document.getElementById('cardTimestamp').textContent = `呈交日期：${now.toLocaleString('zh-HK')}`;
+
+            // 隱藏輸入表單，切換至獨立的 PDF 結果預覽頁
+            document.getElementById('upload-form-view').classList.add('hidden');
+            document.getElementById('upload-result-view').classList.remove('hidden');
+            document.getElementById('uploadPageHeaderTitle').textContent = 'A4 作業 PDF 預覽與下載呈交';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToUploadForm() {
+            document.getElementById('upload-result-view').classList.add('hidden');
+            document.getElementById('upload-form-view').classList.remove('hidden');
+            document.getElementById('uploadPageHeaderTitle').textContent = '作品拍照上傳與設計說明輸入';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function exportCardToPDF() {
+            const btn = document.getElementById('pdfBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span>⏳ 正在打包生成 A4 PDF 檔案...</span>';
+            btn.disabled = true;
+
+            try {
+                const captureArea = document.getElementById('pdfCaptureArea');
+                const name = document.getElementById('studentName').value.trim() || "學生";
+                const studentClass = document.getElementById('studentClass').value.trim() || "班別";
+                const studentNumber = document.getElementById('studentNumber').value.trim() || "班號";
+
+                const canvas = await html2canvas(captureArea, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#FFFFFF',
+                    width: 794,
+                    height: 1123
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pageWidth = pdf.internal.pageSize.getWidth();   // 210mm
+                const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
+
+                // 精確滿版輸出標準 A4 尺寸 (210mm x 297mm)
+                pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, pageHeight);
+                pdf.save(`設計與科技科_點線面積木人仔_${studentClass}_${studentNumber}_${name}.pdf`);
+
+                showModal("PDF 下載成功！", "你的 A4 作業 PDF 已下載完成！請開啟 Microsoft Teams，進入設計與科技科的「作業」分頁上載此 PDF 並按「繳交」。");
+            } catch (err) {
+                console.error('PDF 生成失敗:', err);
+                showModal("PDF 生成發生問題", "請嘗試重新點擊下載按鈕，或使用瀏覽器的列印功能儲存為 PDF。");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
